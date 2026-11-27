@@ -1,4 +1,4 @@
-import json, urllib.request
+import json, os, urllib.request
 from datetime import datetime, timezone
 
 def get(url):
@@ -26,4 +26,14 @@ data = {
 }
 with open("prices.json", "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=2)
+hist = []
+if os.path.exists("history.json"):
+    try:
+        hist = json.load(open("history.json", encoding="utf-8"))
+    except Exception:
+        hist = []
+hist.append({k: data[k] for k in ("updated", "usd_lyd", "eur_lyd", "gold21")})
+hist = hist[-1500:]
+with open("history.json", "w", encoding="utf-8") as f:
+    json.dump(hist, f, ensure_ascii=False, separators=(",", ":"))
 print("تم التحديث", data)

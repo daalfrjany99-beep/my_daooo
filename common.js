@@ -1,4 +1,5 @@
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = null;
+try { sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) { console.warn('Supabase not configured'); }
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt = v => (v == null || v === '') ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits: 2});
@@ -61,7 +62,18 @@ function chartSvg(rows, key){
   const X = t => P + (t-t0)/tr*(W-2*P), Y = v => H-P+12 - (v-lo)/rg*(H-2*P);
   const d = pts.map((p,i) => (i?'L':'M') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
   const dt = t => new Date(t).toLocaleDateString('en-GB');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px" dir="ltr"><path d="${d}" fill="none" stroke="#0b6e4f" stroke-width="2"/>` +
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:480px" dir="ltr"><path d="${d}" fill="none" stroke="#10b981" stroke-width="2"/>` +
     `<text x="2" y="${Y(hi)+4}" font-size="10">${fmt(hi)}</text><text x="2" y="${Y(lo)+4}" font-size="10">${fmt(lo)}</text>` +
     `<text x="${P}" y="${H-2}" font-size="10">${dt(t0)}</text><text x="${W-P}" y="${H-2}" font-size="10" text-anchor="end">${dt(t1)}</text></svg>`;
+}
+
+if (!sb) {
+  document.addEventListener('DOMContentLoaded', () => {
+    const p = location.pathname;
+    if (/(index\.html|about\.html)$/.test(p) || p.endsWith('/')) return;
+    const m = document.querySelector('main');
+    if (m) m.innerHTML = '<div class="card" style="text-align:center"><h3>🔌 الموقع مش مربوط بقاعدة البيانات بعد</h3>' +
+      '<p class="muted">التسجيل ولوحة المحل والإدارة تحتاج ربط Supabase في ملف config.js. بعد الربط تشتغل كلها.</p>' +
+      '<a class="btn" href="index.html">الرجوع للرئيسية</a></div>';
+  });
 }

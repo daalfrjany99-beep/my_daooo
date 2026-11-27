@@ -14,6 +14,16 @@
 <body>
 <header id="hdr"></header>
 <main>
+<section class="hero">
+  <div class="tiles">
+    <div class="tile"><span class="tl">دولار / دينار</span><b id="tUsd" class="tv">—</b><span id="cUsd" class="chg"></span></div>
+    <div class="tile gold"><span class="tl">ذهب عيار 21 / جرام</span><b id="tG21" class="tv">—</b><span id="cG21" class="chg"></span></div>
+    <div class="tile"><span class="tl">يورو / دينار</span><b id="tEur" class="tv">—</b><span id="cEur" class="chg"></span></div>
+  </div>
+  <div id="upd" class="hmuted"></div>
+</section>
+<div class="card"><div class="ctitle">📈 الدولار (آخر 7 أيام)</div><div id="chUsd" class="muted">جاري التحميل...</div></div>
+<div class="card"><div class="ctitle">🥇 ذهب عيار 21 (آخر 7 أيام)</div><div id="chGold" class="muted">جاري التحميل...</div></div>
 <div class="card" style="text-align:center">
   <b>عندك صرافة أو محل ذهب؟</b><br>
   <span class="muted">سجّل محلك بلاش، وحدّث أسعارك بنفسك من الموبايل</span><br><br>
@@ -45,15 +55,45 @@ header();
 let SHOPS = [], tab = 'exchange';
 const VO = document.getElementById('vo'), Q = document.getElementById('q');
 
+const pct=(a,b)=>b?((a-b)/b*100):0;
+function chg(el,cur,old){const x=pct(cur,old),e=document.getElementById(el);if(!old){e.textContent='';return}
+  e.className='chg '+(x>=0?'up':'down');e.textContent=(x>=0?'▲ ':'▼ ')+Math.abs(x).toFixed(2)+'%'}
+function area(rows,key,color){
+  const pts=rows.filter(r=>r[key]>0).map(r=>({t:new Date(r.updated).getTime(),v:+r[key]}));
+  if(pts.length<2)return '<div class="muted">الرسم البياني يبدأ يظهر بعد تحديثين على الأقل (التحديث كل ساعة).</div>';
+  const W=340,H=170,L=8,R=8,T=14,B=26,t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.map(p=>p.v),
+  lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.15||hi*.01,a=lo-pad,b=hi+pad,
+  X=t=>L+(t-t0)/((t1-t0)||1)*(W-L-R),Y=v=>T+(1-(v-a)/(b-a))*(H-T-B);
+  const line=pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+  const fill=line+` L${X(t1).toFixed(1)} ${H-B} L${X(t0).toFixed(1)} ${H-B} Z`, id='g'+key;
+  const last=pts[pts.length-1], dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit'});
+  return `<svg viewBox="0 0 ${W} ${H}" dir="ltr" class="chart"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+  <line x1="${L}" x2="${W-R}" y1="${Y(hi)}" y2="${Y(hi)}" class="gl"/><line x1="${L}" x2="${W-R}" y1="${Y(lo)}" y2="${Y(lo)}" class="gl"/>
+  <path d="${fill}" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="${X(last.t)}" cy="${Y(last.v)}" r="4" fill="${color}"/>
+  <text x="${L}" y="${Y(hi)-3}" class="ax">أعلى ${fmt(hi)}</text><text x="${L}" y="${Y(lo)+11}" class="ax">أدنى ${fmt(lo)}</text>
+  <text x="${L}" y="${H-6}" class="ax">${dt(t0)}</text><text x="${W-R}" y="${H-6}" class="ax" text-anchor="end">${dt(t1)}</text></svg>`;}
+
 fetch('prices.json?'+Date.now()).then(r=>r.json()).then(d=>{
-  if(!d.usd_lyd){document.getElementById('ref').textContent='غير متوفر بعد';return}
+  if(!d.usd_lyd){document.getElementById('ref').textContent='غير متوفر بعد';document.getElementById('upd').textContent='بانتظار أول تحديث للأسعار';return}
+  document.getElementById('tUsd').textContent=fmt(d.usd_lyd);
+  document.getElementById('tG21').textContent=fmt(d.gold21);
+  document.getElementById('tEur').textContent=fmt(d.eur_lyd);
+  document.getElementById('upd').textContent='سعر عالمي محوّل للدينار • آخر تحديث '+new Date(d.updated).toLocaleString('ar-LY');
   const row=(n,v)=>`<div class="row"><span>${n}</span><b>${fmt(v)}</b></div>`;
-  document.getElementById('ref').innerHTML =
-    row('دولار',d.usd_lyd)+row('يورو',d.eur_lyd)+row('ذهب عيار 21 (جرام)',d.gold21)+
-    `<div class="muted">آخر تحديث: ${new Date(d.updated).toLocaleString('ar-LY')}</div>`;
+  document.getElementById('ref').innerHTML=row('دولار',d.usd_lyd)+row('يورو',d.eur_lyd)+row('ذهب عيار 18 (جرام)',d.gold18)+row('ذهب عيار 21 (جرام)',d.gold21)+row('ذهب عيار 24 (جرام)',d.gold24);
 }).catch(()=>{document.getElementById('ref').textContent='غير متوفر'});
 
+fetch('history.json?'+Date.now()).then(r=>r.json()).then(h=>{
+  const wk=h.filter(r=>Date.now()-new Date(r.updated)<7*864e5), rows=wk.length>1?wk:h, n=rows.length;
+  document.getElementById('chUsd').innerHTML=area(rows,'usd_lyd','#10b981');
+  document.getElementById('chGold').innerHTML=area(rows,'gold21','#f5b301');
+  if(n>1){const last=rows[n-1],ago=rows.find(r=>Date.now()-new Date(r.updated)<24*36e5)||rows[0];
+    chg('cUsd',last.usd_lyd,ago.usd_lyd);chg('cG21',last.gold21,ago.gold21);chg('cEur',last.eur_lyd,ago.eur_lyd)}
+}).catch(()=>{document.getElementById('chUsd').textContent='غير متوفر';document.getElementById('chGold').textContent='غير متوفر'});
+
 async function load(){
+  if(!sb){document.getElementById('list').innerHTML='';document.getElementById('sumBody').textContent='سيظهر بعد ربط Supabase.';return}
   const {data, error} = await sb.from('shops').select('*, prices(*), reviews(stars)').eq('approved', true);
   if (error){ document.getElementById('list').innerHTML='<div class="msg err">تعذر تحميل البيانات</div>'; return; }
   SHOPS = data.map(s => ({...s, p: normP(s)}));
