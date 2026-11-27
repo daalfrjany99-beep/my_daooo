@@ -1,0 +1,2 @@
+[functions.market-feed]
+verify_jwt = false

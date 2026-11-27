@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://raw.githubusercontent.com https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>أسعار الدولار والذهب في ليبيا اليوم</title>
 <meta name="description" content="سعر الدولار والذهب في ليبيا اليوم من الصرافين ومحلات الذهب، تحديث مباشر من المحلات.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#064e3b">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -24,12 +24,50 @@
 </section>
 <div class="card"><div class="ctitle">📈 الدولار (آخر 7 أيام)</div><div id="chUsd" class="muted">جاري التحميل...</div></div>
 <div class="card"><div class="ctitle">🥇 ذهب عيار 21 (آخر 7 أيام)</div><div id="chGold" class="muted">جاري التحميل...</div></div>
+<div class="card"><h3>الأسعار المرجعية والتاريخية (ليست السوق الموازي)</h3><p class="muted">Frankfurter — سعر صرف مرجعي وذهب وفضة عالميان محسوبان بالدينار، دون مصنعية. التاريخ حسب توفر المصدر.</p><div id="globalPrices">جاري التحميل...</div><select id="period"><option value="7">7 أيام</option><option value="30" selected>30 يومًا</option><option value="90">90 يومًا</option><option value="365">سنة</option></select><div id="globalCharts"></div></div>
+<div class="card"><h3>أسعار السوق التفصيلية (د.ل)</h3><div id="liveMarket">بانتظار ربط مصدر التداول</div></div>
+<div class="card calculator-box" style="margin-top: 20px; padding: 15px; border-radius: 12px; background: #162421;">
+  <h3>🧮 حاسبة العملات والذهب السريعة</h3>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+    <input type="number" id="calcAmount" placeholder="أدخل المبلغ أو الوزن..." oninput="calculateQuick()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #2a453e; background: #0f1917; color: #fff;">
+    <select id="calcType" onchange="calculateQuick()" style="padding: 10px; border-radius: 8px; background: #0f1917; color: #fff; border: 1px solid #2a453e;">
+      <option value="global_usd">دولار مرجعي رسمي</option><option value="global_eur">يورو مرجعي</option><option value="global_gold18">ذهب عالمي 18</option><option value="global_gold21">ذهب عالمي 21</option><option value="global_gold24">ذهب عالمي 24</option><option value="global_silver">فضة عالمية</option><option value="usd_reference">دولار مرجعي ➔ دينار</option>
+      <option value="usd_cash_benghazi">دولار كاش بنغازي</option><option value="usd_cash_tripoli">دولار كاش طرابلس</option><option value="eur_cash">يورو كاش</option><option value="gold24">ذهب 24</option><option value="silver">فضة / جرام</option><option value="usd_transfer">دولار حوالة</option><option value="gold_scrap">ذهب كسر</option><option value="usd_check">دولار صك ➔ دينار</option>
+      <option value="gold_21">جرام ذهب 21 ➔ دينار</option>
+      <option value="gold_18">جرام ذهب 18 ➔ دينار</option>
+    </select>
+  </div>
+  <p id="calcResult" style="margin-top: 12px; font-size: 1.2rem; font-weight: bold; color: #10b981;">بانتظار تحميل الأسعار</p>
+</div>
+
+<script>
+// اربط هذه القيم بالمتغيرات التي تجلبها من Supabase أو prices.json
+window.marketRates = {};
+
+function calculateQuick() {
+  const amount = Number(document.getElementById('calcAmount').value);
+  const type = document.getElementById('calcType').value;
+  const rate = window.marketRates[type];
+  if (!(rate > 0)) { document.getElementById('calcResult').innerText = 'السعر غير متاح من المصدر'; return; }
+  if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(amount * rate)) { document.getElementById('calcResult').innerText = 'أدخل مبلغاً موجباً'; return; }
+  const total = (amount * rate).toLocaleString('ar-LY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  document.getElementById('calcResult').innerText = `النتيجة: ${total} دينار ليبي`;
+}
+</script>
+
 <div class="card" style="text-align:center">
   <b>عندك صرافة أو محل ذهب؟</b><br>
   <span class="muted">سجّل محلك بلاش، وحدّث أسعارك بنفسك من الموبايل</span><br><br>
   <a class="btn" href="login.html?register=1">سجّل محلك</a>
 </div>
 
+<section class="card"><h3>مؤشر السوق وإحصائيات آخر 7 أيام</h3><select id="statMetric"></select><p id="marketTrend"></p><p id="marketStats"></p></section>
+<section class="card"><h3>مقارنة الكاش والصك</h3><p id="compareCity"></p><input id="compareAmount" type="number" min="0" value="100" aria-label="مبلغ الدولار"><p id="compareResult"></p></section>
+<section class="card"><h3>أفضل سعر اليوم</h3><p class="muted">من المحلات المختارة، آخر 24 ساعة</p><div id="bestDeals"></div></section>
+<section class="card"><h3>خريطة المحلات</h3><p class="muted">البحث عن العناوين المسجلة؛ الموقع الدقيق غير مؤكد.</p><div id="mapShops"></div></section>
+<section class="card"><h3>تنبيهات الأسعار</h3><select id="alertMetric"></select><select id="alertDirection"><option value="up">عند الوصول إلى أو فوق</option><option value="down">عند الوصول إلى أو تحت</option></select><input id="alertTarget" type="number" min="0" step="any" placeholder="السعر المستهدف"><button id="saveAlert">حفظ التنبيه</button> <button class="alt" id="clearAlerts">مسح التنبيهات</button><p id="alertList"></p><p id="alertMessage" role="status"></p><p class="muted">تنبيهات على هذا الجهاز أثناء فتح الموقع؛ لا تعمل في الخلفية بعد إغلاقه.</p></section>
+<section class="card"><h3>الأخبار الاقتصادية</h3><div id="newsList"></div><a href="https://cbl.gov.ly/" target="_blank" rel="noopener">مصرف ليبيا المركزي</a></section>
+<section class="card"><button id="installApp">تثبيت التطبيق</button> <button id="shareRates">مشاركة الأسعار</button><p id="installHint"></p><p id="shareStatus" role="status"></p></section>
 <div class="card" id="summary">
   <h3 style="margin-top:0">ملخص السوق (من المحلات)</h3>
   <div id="sumBody" class="muted">جاري التحميل...</div>
@@ -45,9 +83,9 @@
 <div id="list"></div>
 
 <div class="card">
-  <h3 style="margin-top:0">السعر العالمي (مرجع)</h3>
+  <h3 style="margin-top:0">الأسعار المتاحة من المصدر</h3>
   <div id="ref" class="muted">جاري التحميل...</div>
-  <div class="muted">سعر عالمي محوّل للدينار، وقد يختلف عن سعر السوق الموازي.</div>
+  <div class="muted">أسعار مرجعية من Fulus.ly ومصدر التداول المرخص عند تفعيله. لا تُعرض أسعار غير متوفرة.</div>
 </div>
 </main>
 <script>
@@ -56,11 +94,12 @@ let SHOPS = [], tab = 'exchange';
 const VO = document.getElementById('vo'), Q = document.getElementById('q');
 
 const pct=(a,b)=>b?((a-b)/b*100):0;
-function chg(el,cur,old){const x=pct(cur,old),e=document.getElementById(el);if(!old){e.textContent='';return}
+function chg(el,cur,old){const x=pct(cur,old),e=document.getElementById(el);if(!old || !cur){e.textContent='';return}
   e.className='chg '+(x>=0?'up':'down');e.textContent=(x>=0?'▲ ':'▼ ')+Math.abs(x).toFixed(2)+'%'}
 function area(rows,key,color){
   const pts=rows.filter(r=>r[key]>0).map(r=>({t:new Date(r.updated).getTime(),v:+r[key]}));
-  if(pts.length<2)return '<div class="muted">الرسم البياني يبدأ يظهر بعد تحديثين على الأقل (التحديث كل ساعة).</div>';
+  if(!pts.length)return '<div class="muted">لا توجد أسعار مسجلة خلال الفترة المحددة.</div>';
+  if(pts.length===1)return `<div class="muted">قراءة واحدة: ${fmt(pts[0].v)} د.ل — ${new Date(pts[0].t).toLocaleDateString('ar-LY')}. يظهر منحنى التغير بعد قراءة جديدة من المصدر.</div><svg viewBox="0 0 340 70" class="chart"><circle cx="170" cy="35" r="5" fill="${color}"/></svg>`;
   const W=340,H=170,L=8,R=8,T=14,B=26,t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.map(p=>p.v),
   lo=Math.min(...vs),hi=Math.max(...vs),pad=(hi-lo)*.15||hi*.01,a=lo-pad,b=hi+pad,
   X=t=>L+(t-t0)/((t1-t0)||1)*(W-L-R),Y=v=>T+(1-(v-a)/(b-a))*(H-T-B);
@@ -74,23 +113,60 @@ function area(rows,key,color){
   <text x="${L}" y="${Y(hi)-3}" class="ax">أعلى ${fmt(hi)}</text><text x="${L}" y="${Y(lo)+11}" class="ax">أدنى ${fmt(lo)}</text>
   <text x="${L}" y="${H-6}" class="ax">${dt(t0)}</text><text x="${W-R}" y="${H-6}" class="ax" text-anchor="end">${dt(t1)}</text></svg>`;}
 
-fetch('prices.json?'+Date.now()).then(r=>r.json()).then(d=>{
-  if(!d.usd_lyd){document.getElementById('ref').textContent='غير متوفر بعد';document.getElementById('upd').textContent='بانتظار أول تحديث للأسعار';return}
-  document.getElementById('tUsd').textContent=fmt(d.usd_lyd);
-  document.getElementById('tG21').textContent=fmt(d.gold21);
-  document.getElementById('tEur').textContent=fmt(d.eur_lyd);
-  document.getElementById('upd').textContent='سعر عالمي محوّل للدينار • آخر تحديث '+new Date(d.updated).toLocaleString('ar-LY');
-  const row=(n,v)=>`<div class="row"><span>${n}</span><b>${fmt(v)}</b></div>`;
-  document.getElementById('ref').innerHTML=row('دولار',d.usd_lyd)+row('يورو',d.eur_lyd)+row('ذهب عيار 18 (جرام)',d.gold18)+row('ذهب عيار 21 (جرام)',d.gold21)+row('ذهب عيار 24 (جرام)',d.gold24);
-}).catch(()=>{document.getElementById('ref').textContent='غير متوفر'});
+async function readMarket(file){
+  const base='https://raw.githubusercontent.com/daalfrjany99-beep/my_daooo/main/';
+  for(const url of [base+file,file]){
+    try{const r=await fetch(url+'?t='+Date.now(),{cache:'no-store'});if(r.ok)return await r.json();}catch(e){}
+  }
+  throw new Error('Data unavailable');
+}
+const marketLabels={usd_cash_benghazi:'دولار كاش بنغازي',usd_cash_tripoli:'دولار كاش طرابلس',usd_check:'دولار صك',eur_cash:'يورو كاش',gold18:'ذهب 18 / جرام',gold21:'ذهب 21 / جرام',gold24:'ذهب 24 / جرام',gold_scrap:'ذهب كسر / جرام',silver:'فضة / جرام',usd_transfer:'دولار حوالة'};
+let reference={}, referenceHistory=[], live={}, liveHistory=[], busy=false;
+const valid=v=>Number.isFinite(Number(v))&&Number(v)>0;
+const dateValid=t=>Number.isFinite(Date.parse(t));
+const recent=r=>dateValid(r.updated)&&Date.parse(r.updated)>=Date.now()-7*864e5;
+function renderMarket(){
+ const pick=(k,f)=>valid(live[k]?.price)?live[k].price:f;
+ const usdKey=live.usd_cash_benghazi?'usd_cash_benghazi':live.usd_cash_tripoli?'usd_cash_tripoli':null;
+ const usd=usdKey?live[usdKey].price:reference.usd_lyd;
+ const gold=pick('gold21',reference.gold21), eur=pick('eur_cash',reference.eur_lyd);
+ document.getElementById('tUsd').textContent=fmt(usd);
+ document.getElementById('tG21').textContent=fmt(gold);
+ document.getElementById('tEur').textContent=fmt(eur);
+ const source=usdKey?live[usdKey]:{source:reference.source,observed_at:reference.updated};
+ document.getElementById('upd').textContent=valid(usd)?(usdKey?marketLabels[usdKey]:'دولار مرجعي للسوق الموازي')+' • '+(source.source||'')+' • '+new Date(source.observed_at).toLocaleString('ar-LY')+(Date.now()-Date.parse(source.observed_at)>864e5?' • سعر قديم':''):'بانتظار أول تحديث للأسعار';
+ window.marketRates={usd_reference:reference.usd_lyd,...Object.fromEntries(Object.entries(live).map(([k,r])=>[k,+r.price])),gold_21:gold,gold_18:pick('gold18',reference.gold18)};renderGlobal();calculateQuick();
+ const row=(n,v)=>`<div class="row"><span>${n}</span><b>${fmt(v)}</b></div>`;
+ document.getElementById('ref').innerHTML=row('دولار مرجعي (Fulus.ly)',reference.usd_lyd)+row('يورو',reference.eur_lyd)+row('ذهب 18',reference.gold18)+row('ذهب 21',reference.gold21)+row('ذهب 24',reference.gold24);
+ document.getElementById('liveMarket').innerHTML=Object.entries(marketLabels).map(([k,label])=>{const r=live[k];return row(label,r?.price)+`<div class="muted">${r?esc(r.source)+' • '+esc(new Date(r.observed_at).toLocaleString('ar-LY'))+(Date.now()-Date.parse(r.observed_at)>864e5?' • قديم':''):'غير متاح من المصدر'}</div>`}).join('');
+ const series=(metric,key)=> (metric?liveHistory.filter(r=>r.metric===metric).map(r=>({updated:r.observed_at,[key]:+r.price})):referenceHistory).filter(recent).sort((a,b)=>Date.parse(a.updated)-Date.parse(b.updated));
+ const u=series(usdKey,'usd_lyd'),g=series(live.gold21?'gold21':null,'gold21'),e=series(live.eur_cash?'eur_cash':null,'eur_lyd');
+ document.getElementById('chUsd').innerHTML=area(u,'usd_lyd','#10b981');document.getElementById('chGold').innerHTML=area(g,'gold21','#f5b301');
+ for(const [rows,key,id] of [[u,'usd_lyd','cUsd'],[g,'gold21','cG21'],[e,'eur_lyd','cEur']]){const r=rows.filter(x=>valid(x[key]));chg(id,r.length>1?r.at(-1)[key]:null,r.length>1?r[0][key]:null);}
+}
+async function refreshMarket(){if(busy)return;busy=true;try{
+ const [p,h]=await Promise.allSettled([readMarket('prices.json'),readMarket('history.json')]);
+ if(p.status==='fulfilled'&&p.value&&dateValid(p.value.updated))reference=p.value;
+ if(h.status==='fulfilled'&&Array.isArray(h.value))referenceHistory=h.value;
+ if(sb){const {data,error}=await sb.from('market_feed').select('*');if(!error&&data){live=Object.fromEntries(data.filter(r=>valid(r.price)&&dateValid(r.observed_at)).map(r=>[r.metric,r]));
+ const results=await Promise.all(Object.keys(marketLabels).map(metric=>sb.from('market_feed_history').select('*').eq('metric',metric).gte('observed_at',new Date(Date.now()-7*864e5).toISOString()).order('observed_at',{ascending:false}).limit(1000)));if(results.every(r=>!r.error))liveHistory=results.flatMap(r=>r.data||[]);}}
+ }catch(e){console.warn('Market refresh failed',e);}finally{busy=false;renderMarket();}}
 
-fetch('history.json?'+Date.now()).then(r=>r.json()).then(h=>{
-  const wk=h.filter(r=>Date.now()-new Date(r.updated)<7*864e5), rows=wk.length>1?wk:h, n=rows.length;
-  document.getElementById('chUsd').innerHTML=area(rows,'usd_lyd','#10b981');
-  document.getElementById('chGold').innerHTML=area(rows,'gold21','#f5b301');
-  if(n>1){const last=rows[n-1],ago=rows.find(r=>Date.now()-new Date(r.updated)<24*36e5)||rows[0];
-    chg('cUsd',last.usd_lyd,ago.usd_lyd);chg('cG21',last.gold21,ago.gold21);chg('cEur',last.eur_lyd,ago.eur_lyd)}
-}).catch(()=>{document.getElementById('chUsd').textContent='غير متوفر';document.getElementById('chGold').textContent='غير متوفر'});
+let globalHistory=[];
+const globalLabels={usd:'الدولار المرجعي',eur:'اليورو المرجعي',gold18:'ذهب عالمي 18 / جرام',gold21:'ذهب عالمي 21 / جرام',gold24:'ذهب عالمي 24 / جرام',silver:'فضة عالمية / جرام'};
+function renderGlobal(){
+ const days=Number(document.getElementById('period').value);
+ const rows=globalHistory.filter(r=>dateValid(r.updated)).sort((a,b)=>Date.parse(a.updated)-Date.parse(b.updated));
+ document.getElementById('globalPrices').innerHTML=Object.entries(globalLabels).map(([k,label])=>{const r=rows.filter(x=>valid(x[k])).at(-1);return `<div class="row"><span>${label}</span><b>${fmt(r?.[k])}</b></div><div class="muted">${r?esc(r.updated.slice(0,10)):'غير متاح'}</div>`}).join('');
+ document.getElementById('globalCharts').innerHTML=Object.entries(globalLabels).map(([k,label])=>`<h4>${label}</h4>${area(rows.filter(r=>Date.parse(r.updated)>=Date.now()-days*864e5),k,'#10b981')}`).join('');
+ for(const k of Object.keys(globalLabels)){const r=rows.filter(x=>valid(x[k])).at(-1);window.marketRates['global_'+k]=r?.[k];}calculateQuick();
+}
+async function refreshGlobal(){try{const rows=await readMarket('reference-history.json');if(Array.isArray(rows))globalHistory=rows;}catch(e){}renderGlobal();}
+document.getElementById('period').onchange=renderGlobal;
+refreshGlobal();setInterval(refreshGlobal,60000);
+
+refreshMarket();setInterval(refreshMarket,60000);
+if(sb)sb.channel('live-market').on('postgres_changes',{event:'*',schema:'public',table:'market_feed'},refreshMarket).subscribe();
 
 async function load(){
   if(!sb){document.getElementById('list').innerHTML='';document.getElementById('sumBody').textContent='سيظهر بعد ربط Supabase.';return}
@@ -149,5 +225,6 @@ document.getElementById('tEx').onclick = e => { tab='exchange'; e.target.classNa
 document.getElementById('tGold').onclick = e => { tab='gold'; e.target.className='on'; document.getElementById('tEx').className=''; render(); };
 load();
 </script>
+<script src="features.js"></script>
 </body>
 </html>
