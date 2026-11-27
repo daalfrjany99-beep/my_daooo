@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسعار الدولار والذهب في ليبيا اليوم</title>
+<meta name="description" content="سعر الدولار والذهب في ليبيا اليوم من الصرافين ومحلات الذهب، تحديث مباشر من المحلات.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="card" style="text-align:center">
+  <b>عندك صرافة أو محل ذهب؟</b><br>
+  <span class="muted">سجّل محلك بلاش، وحدّث أسعارك بنفسك من الموبايل</span><br><br>
+  <a class="btn" href="login.html?register=1">سجّل محلك</a>
+</div>
+
+<div class="card" id="summary">
+  <h3 style="margin-top:0">ملخص السوق (من المحلات)</h3>
+  <div id="sumBody" class="muted">جاري التحميل...</div>
+</div>
+
+<div class="tabs">
+  <button id="tEx" class="on">الصرافين</button>
+  <button id="tGold">محلات الذهب</button>
+</div>
+<select id="city"><option value="">كل المدن</option></select>
+<input id="q" placeholder="ابحث باسم المحل">
+<label style="font-weight:normal"><input type="checkbox" id="vo" checked style="width:auto"> الموثقة فقط</label>
+<div id="list"></div>
+
+<div class="card">
+  <h3 style="margin-top:0">السعر العالمي (مرجع)</h3>
+  <div id="ref" class="muted">جاري التحميل...</div>
+  <div class="muted">سعر عالمي محوّل للدينار، وقد يختلف عن سعر السوق الموازي.</div>
+</div>
+</main>
+<script>
+header();
+let SHOPS = [], tab = 'exchange';
+const VO = document.getElementById('vo'), Q = document.getElementById('q');
+
+fetch('prices.json?'+Date.now()).then(r=>r.json()).then(d=>{
+  if(!d.usd_lyd){document.getElementById('ref').textContent='غير متوفر بعد';return}
+  const row=(n,v)=>`<div class="row"><span>${n}</span><b>${fmt(v)}</b></div>`;
+  document.getElementById('ref').innerHTML =
+    row('دولار',d.usd_lyd)+row('يورو',d.eur_lyd)+row('ذهب عيار 21 (جرام)',d.gold21)+
+    `<div class="muted">آخر تحديث: ${new Date(d.updated).toLocaleString('ar-LY')}</div>`;
+}).catch(()=>{document.getElementById('ref').textContent='غير متوفر'});
+
+async function load(){
+  const {data, error} = await sb.from('shops').select('*, prices(*), reviews(stars)').eq('approved', true);
+  if (error){ document.getElementById('list').innerHTML='<div class="msg err">تعذر تحميل البيانات</div>'; return; }
+  SHOPS = data.map(s => ({...s, p: normP(s)}));
+  const cities = [...new Set(SHOPS.map(s=>s.city))].sort();
+  const sel = document.getElementById('city');
+  cities.forEach(c => sel.insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`));
+  summary(); render();
+}
+
+function summary(){
+  const col = k => SHOPS.filter(s => (!VO.checked || s.verified) && s.p && !isStale(s.p) && s.p[k]!=null && !outlier(SHOPS,k,+s.p[k])).map(s=>+s.p[k]);
+  const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+  const sells = col('usd_sell'), buys = col('usd_buy'), g21 = col('gold21');
+  if (!sells.length && !buys.length && !g21.length){
+    document.getElementById('sumBody').textContent = 'ما فيش أسعار محدثة حالياً من المحلات.'; return;
+  }
+  document.getElementById('sumBody').innerHTML = `<div class="grid">
+    <div><div class="muted">متوسط بيع الدولار</div><div class="big">${fmt(avg(sells))}</div></div>
+    <div><div class="muted">متوسط شراء الدولار</div><div class="big">${fmt(avg(buys))}</div></div>
+    <div><div class="muted">أرخص مكان تشتري منه دولار</div><div class="big">${sells.length?fmt(Math.min(...sells)):'—'}</div></div>
+    <div><div class="muted">أعلى سعر لو تبيع دولار</div><div class="big">${buys.length?fmt(Math.max(...buys)):'—'}</div></div>
+    <div><div class="muted">متوسط ذهب عيار 21</div><div class="big">${fmt(avg(g21))}</div></div>
+    <div><div class="muted">أرخص ذهب عيار 21</div><div class="big">${g21.length?fmt(Math.min(...g21)):'—'}</div></div>
+  </div><div class="muted">محسوبة من أسعار محدثة خلال آخر 24 ساعة، بعد استبعاد الأسعار الشاذة.</div>`;
+}
+
+function render(){
+  const city = document.getElementById('city').value;
+  let list = SHOPS.filter(s => (tab==='exchange' ? s.type!=='gold' : s.type!=='exchange') && (!city || s.city===city) && (!VO.checked || s.verified) && (!Q.value.trim() || s.name.includes(Q.value.trim())));
+  const key = tab==='exchange' ? 'usd_sell' : 'gold21';
+  list.sort((a,b)=>{
+    const av = a.p && !isStale(a.p) && a.p[key]!=null && !outlier(SHOPS,key,+a.p[key]) ? +a.p[key] : Infinity;
+    const bv = b.p && !isStale(b.p) && b.p[key]!=null && !outlier(SHOPS,key,+b.p[key]) ? +b.p[key] : Infinity;
+    return av - bv;
+  });
+  if (!list.length){ document.getElementById('list').innerHTML='<div class="card muted">ما فيش محلات مطابقة. جرّب تشيل فلتر "الموثقة فقط".</div>'; return; }
+  document.getElementById('list').innerHTML = list.map(s => {
+    const p = s.p, stale = isStale(p);
+    let prices = '<div class="muted">ما أدخلش أسعار بعد</div>';
+    if (p){
+      prices = tab==='exchange'
+        ? `<div class="grid"><div>دولار شراء: <b>${fmt(p.usd_buy)}</b></div><div>دولار بيع: <b>${fmt(p.usd_sell)}</b></div>
+           <div>يورو شراء: <b>${fmt(p.eur_buy)}</b></div><div>يورو بيع: <b>${fmt(p.eur_sell)}</b></div></div>`
+        : `<div class="grid"><div>عيار 18: <b>${fmt(p.gold18)}</b></div><div>عيار 21: <b>${fmt(p.gold21)}</b></div><div>عيار 24: <b>${fmt(p.gold24)}</b></div></div>`;
+      prices += `<div class="muted">${p[key]!=null && outlier(SHOPS,key,+p[key])?'<span class="badge stale">بعيد عن متوسط السوق</span> ':''}${stale?'<span class="badge stale">قديم</span> ':''}آخر تحديث ${timeAgo(p.updated_at)}</div>`;
+    }
+    return `<div class="card"><div class="row" style="border:0"><a href="shop.html?id=${esc(s.id)}"><b>${esc(s.name)}</b></a><span>${ratingOf(s)} ${verifiedBadge(s)} ${openBadge(s)}</span></div>
+      <div class="muted">${esc(s.city)}${s.address?' - '+esc(s.address):''}</div>${prices}</div>`;
+  }).join('');
+}
+document.getElementById('city').onchange = render; Q.oninput = render; VO.onchange = () => { summary(); render(); };
+document.getElementById('tEx').onclick = e => { tab='exchange'; e.target.className='on'; document.getElementById('tGold').className=''; render(); };
+document.getElementById('tGold').onclick = e => { tab='gold'; e.target.className='on'; document.getElementById('tEx').className=''; render(); };
+load();
+</script>
+</body>
+</html>

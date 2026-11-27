@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صفحة المحل</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="box"><div class="card">جاري التحميل...</div></main>
+<script>
+header();
+(async()=>{
+  const id = new URLSearchParams(location.search).get('id');
+  const {data, error} = await sb.from('shops').select('*, prices(*)').eq('id', id).maybeSingle();
+  const box = document.getElementById('box');
+  if (error || !data){ box.innerHTML='<div class="card">المحل غير موجود.</div>'; return; }
+  const p = normP(data), stale = isStale(p);
+  document.title = data.name + ' - أسعار اليوم';
+  const row = (n,v) => `<div class="row"><span>${n}</span><b>${fmt(v)}</b></div>`;
+  let html = `<div class="card"><h2 style="margin-top:0">${esc(data.name)} ${verifiedBadge(data)} ${openBadge(data)}</h2>
+    <div class="muted">${esc(data.city)}${data.address?' - '+esc(data.address):''}</div>
+    <div>ساعات العمل: ${esc(String(data.open_time).slice(0,5))} - ${esc(String(data.close_time).slice(0,5))}</div><br>
+    ${data.phone?`<a class="btn" href="tel:${esc(data.phone)}">اتصال</a> `:''}
+    ${data.whatsapp?`<a class="btn alt" href="${esc(waLink(data.whatsapp))}">واتساب</a>`:''}</div>`;
+  if (p){
+    html += '<div class="card"><h3 style="margin-top:0">الأسعار</h3>';
+    if (data.type !== 'gold') html += row('دولار شراء',p.usd_buy)+row('دولار بيع',p.usd_sell)+row('يورو شراء',p.eur_buy)+row('يورو بيع',p.eur_sell);
+    if (data.type !== 'exchange') html += row('ذهب عيار 18',p.gold18)+row('ذهب عيار 21',p.gold21)+row('ذهب عيار 24',p.gold24);
+    html += `<div class="muted">${stale?'<span class="badge stale">قديم</span> ':''}آخر تحديث ${timeAgo(p.updated_at)}</div></div>`;
+  } else html += '<div class="card muted">ما أدخلش أسعار بعد.</div>';
+  html += '<div id="hist"></div><div id="revs"></div>';
+  html += '<div class="card"><button class="red" id="rep">الإبلاغ عن هذا المحل</button><div id="repMsg"></div></div>';
+  box.innerHTML = html;
+  document.getElementById('rep').onclick = async () => {
+    const reason = prompt('اكتب سبب البلاغ (مثلاً: سعر مختلف، رقم خطأ، محل وهمي)');
+    if (!reason || reason.trim().length < 3) return;
+    const r = await sb.from('reports').insert({shop_id: id, reason: reason.trim().slice(0,300)});
+    document.getElementById('repMsg').innerHTML = `<div class="msg ${r.error?'err':'ok'}">${r.error?'تعذر الإرسال':'وصل بلاغك، شكراً'}</div>`;
+  };
+
+  const {data: hist} = await sb.from('price_history').select('*').eq('shop_id', id).order('recorded_at', {ascending:true}).limit(90);
+  const keys = [];
+  if (data.type !== 'gold') keys.push(['usd_sell','دولار بيع'],['usd_buy','دولار شراء'],['eur_sell','يورو بيع']);
+  if (data.type !== 'exchange') keys.push(['gold21','ذهب 21'],['gold18','ذهب 18'],['gold24','ذهب 24']);
+  const HB = document.getElementById('hist');
+  HB.innerHTML = '<div class="card"><h3 style="margin-top:0">تاريخ الأسعار</h3><select id="hk">' + keys.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('') + '</select><div id="chart"></div></div>';
+  const showH = k => { document.getElementById('chart').innerHTML = chartSvg(hist || [], k); };
+  document.getElementById('hk').onchange = e => showH(e.target.value); showH(keys[0][0]);
+
+  const RV = document.getElementById('revs');
+  const stars = n => '<span class="stars">' + '★'.repeat(n) + '☆'.repeat(5-n) + '</span>';
+  async function loadRev(){
+    const {data: rv} = await sb.from('reviews').select('stars,comment,created_at').eq('shop_id', id).order('created_at', {ascending:false}).limit(50);
+    const avg = rv && rv.length ? (rv.reduce((a,x) => a + x.stars, 0) / rv.length).toFixed(1) : null;
+    const {data:{session}} = await sb.auth.getSession();
+    RV.innerHTML = `<div class="card"><h3 style="margin-top:0">تقييمات الزوار ${avg ? `<span class="stars">★</span> ${avg} (${rv.length})` : ''}</h3>` +
+      (rv && rv.length ? rv.slice(0,10).map(x => `<div class="row"><span>${stars(x.stars)} ${esc(x.comment||'')}</span><span class="muted">${esc(String(x.created_at).slice(0,10))}</span></div>`).join('') : '<div class="muted">ما فيش تقييمات بعد.</div>') +
+      (session ? `<hr><label>تقييمك</label><select id="st">${[5,4,3,2,1].map(n => `<option value="${n}">${n} ★</option>`).join('')}</select><textarea id="cm" rows="2" maxlength="300" placeholder="تعليق (اختياري): هل السعر مطابق؟ هل المحل جاد؟"></textarea><button id="rb">إرسال التقييم</button><div id="rm"></div>`
+        : `<br><a class="btn alt" href="login.html?register=1&next=${encodeURIComponent('shop.html?id=' + id)}">سجل دخول عشان تقيّم</a>`) + '</div>';
+    if (session) document.getElementById('rb').onclick = async () => {
+      const r = await sb.rpc('rate_shop', {p_shop: id, p_stars: +document.getElementById('st').value, p_comment: document.getElementById('cm').value});
+      if (!r.error) return loadRev();
+      const m = String(r.error.message).includes('shops cannot') ? 'حسابات المحلات ما تقدر تقيّم' : 'تعذر الإرسال';
+      document.getElementById('rm').innerHTML = `<div class="msg err">${esc(m)}</div>`;
+    };
+  }
+  loadRev();
+})();
+</script>
+</body>
+</html>

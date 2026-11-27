@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كلمة سر جديدة</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main><div class="card">
+  <label>كلمة السر الجديدة (8 أحرف على الأقل)</label><input id="np" type="password" autocomplete="new-password" dir="ltr">
+  <button id="sv">حفظ</button><div id="msg"></div>
+</div></main>
+<script>
+header();
+const $ = id => document.getElementById(id);
+$('sv').onclick = async () => {
+  if ($('np').value.length < 8) return $('msg').innerHTML = '<div class="msg err">8 أحرف على الأقل</div>';
+  const {error} = await sb.auth.updateUser({password: $('np').value});
+  $('msg').innerHTML = error ? '<div class="msg err">الرابط انتهت صلاحيته، اطلب رابط جديد من صفحة الدخول</div>' : '<div class="msg ok">تم التغيير. <a href="login.html">دخول</a></div>';
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإدارة</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="box"><div class="card">جاري التحميل...</div></main>
+<script>
+header();
+async function load(){
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session){ location.href = 'login.html'; return; }
+  const {data: admin} = await sb.rpc('is_admin');
+  if (!admin){ document.getElementById('box').innerHTML = '<div class="card">ما عندكش صلاحية.</div>'; return; }
+  const {data, error} = await sb.from('shops').select('*').order('created_at', {ascending:false});
+  if (error){ document.getElementById('box').innerHTML = '<div class="msg err">خطأ في التحميل</div>'; return; }
+  const {data: docs} = await sb.from('shop_docs').select('*');
+  const D = Object.fromEntries((docs||[]).map(d => [d.shop_id, d]));
+  const pending = data.filter(s => !s.approved).length;
+  const NM = Object.fromEntries(data.map(s => [s.id, s.name]));
+  const {data: reps} = await sb.from('reports').select('*').order('created_at', {ascending:false}).limit(30);
+  const {data: revs} = await sb.from('reviews').select('id,shop_id,stars,comment').order('created_at', {ascending:false}).limit(30);
+  const revHtml = revs && revs.length ? '<div class="card"><b>آخر التقييمات</b>' + revs.map(r => `<div class="row"><span>${esc(NM[r.shop_id]||'—')}: ${'★'.repeat(r.stars)} ${esc(r.comment||'')}</span><button class="red" data-a="rdel" data-id="${esc(r.id)}">حذف</button></div>`).join('') + '</div>' : '';
+  const repHtml = reps && reps.length ? '<div class="card"><b>آخر البلاغات</b>' + reps.map(r => `<div class="row"><span>${esc(NM[r.shop_id]||'—')}: ${esc(r.reason)}</span><span class="muted">${esc(String(r.created_at).slice(0,10))}</span></div>`).join('') + '</div>' : '';
+  document.getElementById('box').innerHTML = `<div class="card"><b>إجمالي المحلات: ${data.length}</b> - بانتظار الموافقة: ${pending}</div>${repHtml}${revHtml}` +
+    data.map(s => `<div class="card"><div class="row" style="border:0"><b>${esc(s.name)}</b>
+      <span>${s.verified?'<span class="badge verified">موثّق</span> ':''}<span class="badge ${s.approved?'open':'pending'}">${s.approved?'مقبول':'بانتظار الموافقة'}</span></span></div>
+      <div class="muted">${esc(s.city)} - ${esc(s.type)}<br>هاتف: ${esc(s.phone||'—')} - واتساب: ${esc(s.whatsapp||'—')}</div><br><div class="muted">رخصة: ${esc(D[s.id]?.license_no||'لم يرفع')}</div>${D[s.id]?.license_path?`<button class="alt" data-a="doc" data-p="${esc(D[s.id].license_path)}">عرض الرخصة</button> `:''}
+      <button data-a="${s.verified?'unver':'ver'}" data-id="${esc(s.id)}">${s.verified?'إلغاء التوثيق':'توثيق'}</button>
+      <button data-a="${s.approved?'off':'on'}" data-id="${esc(s.id)}">${s.approved?'إيقاف':'موافقة'}</button>
+      <a class="btn alt" href="shop.html?id=${esc(s.id)}">عرض</a>
+      <button class="red" data-a="del" data-id="${esc(s.id)}">حذف</button></div>`).join('');
+  document.querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.a, id = b.dataset.id;
+    if (a === 'rdel'){ if (!confirm('حذف التقييم؟')) return; await sb.rpc('delete_review', {rid: +id}); return load(); }
+    if (a === 'doc'){
+      const {data: u} = await sb.storage.from('licenses').createSignedUrl(b.dataset.p, 120);
+      if (u) window.open(u.signedUrl, '_blank', 'noopener'); return;
+    }
+    if (a === 'ver' || a === 'unver'){ await sb.rpc('set_verified', {shop: id, val: a === 'ver'}); return load(); }
+    if (a === 'del'){
+      if (!confirm('تأكيد الحذف؟')) return;
+      await sb.rpc('delete_shop', {shop: id});
+    } else await sb.rpc('set_approved', {shop: id, val: a === 'on'});
+    load();
+  });
+}
+load();
+</script>
+</body>
+</html>

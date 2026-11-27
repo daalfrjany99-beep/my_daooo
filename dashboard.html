@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة المحل</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main id="box"><div class="card">جاري التحميل...</div></main>
+<script>
+header();
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const num = id => { const v = val(id).replace(',', '.'); return v === '' ? null : Number(v); };
+
+(async () => {
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session){ location.href = 'login.html'; return; }
+  const uid = session.user.id;
+  const {data: shop} = await sb.from('shops').select('*').eq('id', uid).maybeSingle();
+  const {data: priceRow} = await sb.from('prices').select('*').eq('shop_id', uid).maybeSingle();
+  const {data: admin} = await sb.rpc('is_admin');
+  const {data: doc} = await sb.from('shop_docs').select('*').eq('shop_id', uid).maybeSingle();
+  draw(uid, shop, priceRow || {}, admin, doc);
+})();
+
+function field(id, label, v, extra){
+  return `<label>${label}</label><input id="${id}" value="${esc(v ?? '')}" ${extra||''}>`;
+}
+
+function draw(uid, shop, p, admin, doc){
+  const s = shop || {type:'exchange', open_time:'09:00', close_time:'21:00'};
+  let html = '';
+  if (admin) html += '<div class="card"><a class="btn alt" href="admin.html">لوحة الإدارة</a></div>';
+  if (shop){
+    html += shop.approved
+      ? `<div class="msg ok">محلك ظاهر في الموقع. <a href="shop.html?id=${esc(uid)}">شوف صفحتك</a></div>`
+      : '<div class="msg">محلك في انتظار موافقة الإدارة. تقدر تدخل الأسعار الحين، وتظهر بعد الموافقة.</div>';
+  }
+  html += `<div class="card"><h3 style="margin-top:0">بيانات المحل</h3>
+    ${field('name','اسم المحل',s.name)}
+    <label>النوع</label><select id="type">
+      <option value="exchange">صرافة (عملات)</option><option value="gold">محل ذهب</option><option value="both">صرافة وذهب</option></select>
+    ${field('city','المدينة',s.city)}
+    ${field('address','العنوان',s.address)}
+    ${field('phone','رقم الهاتف',s.phone,'dir="ltr" inputmode="tel"')}
+    ${field('whatsapp','رقم واتساب',s.whatsapp,'dir="ltr" inputmode="tel"')}
+    <div class="grid"><div><label>يفتح الساعة</label><input id="open" type="time" value="${esc(String(s.open_time).slice(0,5))}"></div>
+    <div><label>يقفل الساعة</label><input id="close" type="time" value="${esc(String(s.close_time).slice(0,5))}"></div></div>
+    <label><input type="checkbox" id="fc" style="width:auto" ${s.force_closed?'checked':''}> مغلق مؤقتاً (يظهر مغلق حتى لو داخل أوقات العمل)</label><br><br>
+    <button id="saveShop">حفظ البيانات</button><div id="msg1"></div></div>`;
+  if (shop){
+    html += `<div class="card"><h3 style="margin-top:0">الأسعار (بالدينار الليبي)</h3>
+      <div id="fxBox"><div class="grid"><div>${field('usd_buy','دولار شراء',p.usd_buy,'inputmode="decimal"')}</div><div>${field('usd_sell','دولار بيع',p.usd_sell,'inputmode="decimal"')}</div>
+      <div>${field('eur_buy','يورو شراء',p.eur_buy,'inputmode="decimal"')}</div><div>${field('eur_sell','يورو بيع',p.eur_sell,'inputmode="decimal"')}</div></div></div>
+      <div id="goldBox"><div class="grid"><div>${field('gold18','ذهب 18 (جرام)',p.gold18,'inputmode="decimal"')}</div><div>${field('gold21','ذهب 21 (جرام)',p.gold21,'inputmode="decimal"')}</div>
+      <div>${field('gold24','ذهب 24 (جرام)',p.gold24,'inputmode="decimal"')}</div></div></div>
+      <button id="savePrices">حفظ الأسعار</button><div id="msg2"></div>
+      <div class="muted">${p.updated_at?'آخر تحديث '+timeAgo(p.updated_at):''}</div></div>`;
+  }
+  if (shop){
+    html += `<div class="card"><h3 style="margin-top:0">توثيق المحل ${shop.verified?'<span class="badge verified">✔ موثّق</span>':''}</h3>
+      <div class="muted">ارفع صورة الرخصة/السجل التجاري (jpg/png/pdf حتى 5MB). تبقى خاصة، تشوفها الإدارة فقط.</div>
+      ${field('lic','رقم الرخصة / السجل التجاري',doc && doc.license_no,'dir="ltr"')}
+      <label>صورة الرخصة</label><input id="licf" type="file" accept="image/jpeg,image/png,application/pdf">
+      <button id="saveDoc">إرسال للتوثيق</button><div id="msg3">${doc&&doc.license_path?'<div class="msg">تم رفع مستند، بانتظار المراجعة.</div>':''}</div></div>`;
+  }
+  html += '<div class="card"><button class="alt" id="out">تسجيل خروج</button></div>';
+  $('box').innerHTML = html;
+  $('type').value = s.type;
+  const toggle = () => {
+    if (!shop) return;
+    $('fxBox').style.display = $('type').value === 'gold' ? 'none' : 'block';
+    $('goldBox').style.display = $('type').value === 'exchange' ? 'none' : 'block';
+  };
+  $('type').onchange = toggle; toggle();
+  const note = (id, t, cls) => $(id).innerHTML = `<div class="msg ${cls}">${esc(t)}</div>`;
+
+  $('saveShop').onclick = async () => {
+    if (val('name').length < 2 || val('city').length < 2) return note('msg1', 'اكتب اسم المحل والمدينة', 'err');
+    const row = {name: val('name'), type: $('type').value, city: val('city'), address: val('address') || null,
+      phone: val('phone') || null, whatsapp: val('whatsapp') || null,
+      open_time: $('open').value || '09:00', close_time: $('close').value || '21:00', force_closed: $('fc').checked};
+    const r = shop ? await sb.from('shops').update(row).eq('id', uid) : await sb.from('shops').insert({id: uid, ...row});
+    if (r.error) return note('msg1', 'تعذر الحفظ: ' + r.error.message, 'err');
+    note('msg1', 'تم الحفظ', 'ok');
+    if (!shop) setTimeout(() => location.reload(), 600);
+  };
+  if (shop) $('savePrices').onclick = async () => {
+    const row = {shop_id: uid};
+    ['usd_buy','usd_sell','eur_buy','eur_sell','gold18','gold21','gold24'].forEach(k => row[k] = num(k));
+    if (Object.values(row).some(v => typeof v === 'number' && (isNaN(v) || v <= 0))) return note('msg2', 'تأكد إن الأرقام صحيحة', 'err');
+    const r = await sb.from('prices').upsert(row);
+    if (r.error) return note('msg2', 'رقم غير منطقي أو تعذر الحفظ. راجع الأرقام.', 'err');
+    note('msg2', 'تم تحديث الأسعار', 'ok');
+  };
+  if (shop) $('saveDoc').onclick = async () => {
+    const no = val('lic'), f = $('licf').files[0];
+    if (no.length < 3) return note('msg3', 'اكتب رقم الرخصة', 'err');
+    let path = doc && doc.license_path;
+    if (f){
+      if (f.size > 5*1024*1024) return note('msg3', 'الملف أكبر من 5MB', 'err');
+      const ext = f.type === 'application/pdf' ? 'pdf' : (f.type === 'image/png' ? 'png' : 'jpg');
+      path = uid + '/license.' + ext;
+      const up = await sb.storage.from('licenses').upload(path, f, {upsert: true, contentType: f.type});
+      if (up.error) return note('msg3', 'تعذر رفع الملف', 'err');
+    }
+    if (!path) return note('msg3', 'ارفع صورة الرخصة', 'err');
+    const r = await sb.from('shop_docs').upsert({shop_id: uid, license_no: no, license_path: path});
+    if (r.error) return note('msg3', 'تعذر الحفظ', 'err');
+    note('msg3', 'تم الإرسال، ننتظر مراجعة الإدارة', 'ok');
+  };
+  $('out').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html'; };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دخول المحلات</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="tabs"><button id="tLogin" class="on">دخول</button><button id="tReg">حساب جديد</button></div>
+<div class="card">
+  <label>الإيميل</label><input id="email" type="email" autocomplete="email" dir="ltr">
+  <label>كلمة السر (8 أحرف على الأقل)</label><input id="pass" type="password" autocomplete="current-password" dir="ltr">
+  <button id="go">دخول</button> <button id="fp" class="alt">نسيت كلمة السر</button>
+  <div id="msg"></div>
+  <p class="muted" id="hint" style="display:none">بعد إنشاء الحساب، تدخل بيانات محلك وننتظر موافقة الإدارة قبل ما يظهر في الموقع.</p>
+</div>
+</main>
+<script>
+header();
+let mode = 'login';
+const NEXT = new URLSearchParams(location.search).get('next') || '';
+const dest = /^[a-z]+\.html(\?[\w=&-]*)?$/i.test(NEXT) ? NEXT : 'dashboard.html';
+const $ = id => document.getElementById(id);
+function setMode(m){
+  mode = m;
+  $('tLogin').className = m==='login' ? 'on' : ''; $('tReg').className = m==='reg' ? 'on' : '';
+  $('go').textContent = m==='login' ? 'دخول' : 'إنشاء حساب';
+  $('hint').style.display = m==='reg' ? 'block' : 'none';
+}
+$('tLogin').onclick = () => setMode('login'); $('tReg').onclick = () => setMode('reg');
+if (new URLSearchParams(location.search).get('register')) setMode('reg');
+function show(t, cls){ $('msg').innerHTML = `<div class="msg ${cls||''}">${esc(t)}</div>`; }
+sb.auth.getSession().then(({data}) => { if (data.session) location.href = dest; });
+$('fp').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!email) return show('اكتب إيميلك أولاً', 'err');
+  await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname.replace('login.html','reset.html')});
+  show('إذا الإيميل مسجل عندنا توصلك رسالة فيها رابط تغيير كلمة السر.', 'ok');
+};
+$('go').onclick = async () => {
+  const email = $('email').value.trim(), password = $('pass').value;
+  if (!email || password.length < 8) return show('اكتب إيميل وكلمة سر (8 أحرف على الأقل)', 'err');
+  $('go').disabled = true;
+  if (mode === 'login'){
+    const {error} = await sb.auth.signInWithPassword({email, password});
+    $('go').disabled = false;
+    if (error) return show('الإيميل أو كلمة السر غلط', 'err');
+    location.href = dest;
+  } else {
+    const {data, error} = await sb.auth.signUp({email, password});
+    $('go').disabled = false;
+    if (error) return show('تعذر إنشاء الحساب: ' + error.message, 'err');
+    if (data.session) location.href = dest;
+    else show('تم إنشاء الحساب. افتح إيميلك وأكد، وبعدها ادخل.', 'ok');
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{font-family:Tahoma,Arial,sans-serif;background:#f4f6f8;margin:0;color:#222;line-height:1.6}
+header{background:#0b6e4f;color:#fff;padding:14px;text-align:center}
+header a{color:#fff;text-decoration:none}
+header h1{margin:0;font-size:22px}
+nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
+nav a{background:#ffffff26;padding:4px 12px;border-radius:20px}
+main{max-width:720px;margin:auto;padding:12px}
+.card{background:#fff;border-radius:10px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0002}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #eee;gap:8px}
+.row:last-child{border:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{font-size:20px;font-weight:bold;color:#0b6e4f}
+.muted{color:#666;font-size:13px}
+.badge{display:inline-block;padding:1px 10px;border-radius:12px;font-size:12px;color:#fff}
+.verified{background:#0b6e4f}.open{background:#27ae60}.closed{background:#c0392b}.stale{background:#e67e22}.pending{background:#7f8c8d}
+button,.btn{background:#0b6e4f;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block;font-family:inherit}
+button.alt,.btn.alt{background:#555}
+button.red{background:#c0392b}
+input,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin:4px 0 10px;font-family:inherit;background:#fff}
+label{font-size:14px;font-weight:bold}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tabs button{flex:1;background:#dfe6e9;color:#222}
+.tabs button.on{background:#0b6e4f;color:#fff}
+.msg{padding:10px;border-radius:8px;margin:10px 0;background:#fff3cd}
+.msg.ok{background:#d4edda}.msg.err{background:#f8d7da}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px;border-bottom:1px solid #eee;text-align:right}
+a{color:#0b6e4f}
+
+textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;margin:4px 0 10px;font-family:inherit}
+.stars{color:#e6a700}
