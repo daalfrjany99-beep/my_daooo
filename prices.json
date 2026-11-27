@@ -1,1 +1,9 @@
-{"updated":"2026-01-01T00:00:00+00:00","usd_lyd":0,"eur_lyd":0,"gold24":0,"gold21":0,"gold18":0}
+{
+  "usd_lyd": 10.9,
+  "eur_lyd": null,
+  "gold18": null,
+  "gold21": null,
+  "gold24": null,
+  "updated": "2026-11-26T18:41:37+02:00",
+  "source": "Fulus.ly"
+}
