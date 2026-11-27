@@ -1,0 +1,26 @@
+<div class="card calculator-box" style="margin-top: 20px; padding: 15px; border-radius: 12px; background: #162421;">
+  <h3>🧮 حاسبة العملات والذهب السريعة</h3>
+  <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+    <input type="number" id="calcAmount" placeholder="أدخل المبلغ أو الوزن..." oninput="calculateQuick()" style="flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #2a453e; background: #0f1917; color: #fff;">
+    <select id="calcType" onchange="calculateQuick()" style="padding: 10px; border-radius: 8px; background: #0f1917; color: #fff; border: 1px solid #2a453e;">
+      <option value="usd_cash">دولار كاش ➔ دينار</option>
+      <option value="usd_check">دولار صك ➔ دينار</option>
+      <option value="gold_21">جرام ذهب 21 ➔ دينار</option>
+      <option value="gold_18">جرام ذهب 18 ➔ دينار</option>
+    </select>
+  </div>
+  <p id="calcResult" style="margin-top: 12px; font-size: 1.2rem; font-weight: bold; color: #10b981;">النتيجة: 0.00 دينار ليبي</p>
+</div>
+
+<script>
+// اربط هذه القيم بالمتغيرات التي تجلبها من Supabase أو prices.json
+window.marketRates = { usd_cash: 7.15, usd_check: 7.45, gold_21: 665, gold_18: 570 };
+
+function calculateQuick() {
+  const amount = parseFloat(document.getElementById('calcAmount').value) || 0;
+  const type = document.getElementById('calcType').value;
+  const rate = window.marketRates[type] || 0;
+  const total = (amount * rate).toLocaleString('ar-LY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  document.getElementById('calcResult').innerText = `النتيجة: ${total} دينار ليبي`;
+}
+</script>

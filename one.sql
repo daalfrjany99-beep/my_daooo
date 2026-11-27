@@ -1,0 +1,14 @@
+-- إضافة أعمدة السوق الليبي التفصيلية لجدول المحلات أو الأسعار
+ALTER TABLE shops 
+ADD COLUMN IF NOT EXISTS city TEXT DEFAULT 'بنغازي',
+ADD COLUMN IF NOT EXISTS shop_type TEXT DEFAULT 'صرافة وذهب', -- صرافة / ذهب / كلاهما
+ADD COLUMN IF NOT EXISTS usd_cash_buy NUMERIC(10,3),
+ADD COLUMN IF NOT EXISTS usd_cash_sell NUMERIC(10,3),
+ADD COLUMN IF NOT EXISTS usd_check_buy NUMERIC(10,3),
+ADD COLUMN IF NOT EXISTS usd_check_sell NUMERIC(10,3),
+ADD COLUMN IF NOT EXISTS eur_cash_sell NUMERIC(10,3),
+ADD COLUMN IF NOT EXISTS gold_21_new NUMERIC(10,2),
+ADD COLUMN IF NOT EXISTS gold_21_scrap NUMERIC(10,2),
+ADD COLUMN IF NOT EXISTS gold_18_new NUMERIC(10,2),
+ADD COLUMN IF NOT EXISTS is_verified BOOLEAN DEFAULT false,
+ADD COLUMN IF NOT EXISTS is_featured BOOLEAN DEFAULT false;
